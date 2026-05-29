@@ -1,5 +1,4 @@
 import asyncio
-import requests
 
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
@@ -8,7 +7,7 @@ from aiogram.enums import ParseMode
 from aiogram.filters import Command, CommandStart
 from aiogram.types import Message
 
-from tg_bot.depends import get_config
+from tg_bot.depends import get_config, get_service
 
 dp = Dispatcher()
 
@@ -40,23 +39,13 @@ async def command_help_handler(msg: Message) -> None:
 @dp.message(Command("dog"))
 async def command_dog_handler(msg: Message) -> None:
     try:
-        response = requests.get("https://random.dog/woof.json")
-        response.raise_for_status()
-
-        data = response.json()
-
-        image_url = data.get("url")
+        image_url = await get_service().get_random_dog_image()
         if not image_url:
             await msg.answer("Не удалось получить изображение. Попробуйте позже.")
             return
-
         await msg.answer_photo(image_url)
-    except requests.exceptions.RequestException as e:
-        await msg.answer(f"Произошла ошибка при запросе: {e}. Попробуйте позже.")
-    except ValueError as e:
-        await msg.answer(f"Ошибка обработки ответа: {e}. Попробуйте позже.")
     except Exception as e:
-        await msg.answer(f"Неизвестная ошибка: {e}. Попробуйте позже.")
+        await msg.answer(f"Произошла ошибка: {e}. Попробуйте позже.")
 
 
 @dp.message()
